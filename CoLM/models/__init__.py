@@ -4,15 +4,13 @@ import torch
 
 from transformers import AutoModelForCausalLM
 
-from MatLM import utils
-from MatLM.configs import TrainArg
-
+from CoLM import utils
+from CoLM.configs import TrainArg
 
 MODEL_CONFIGURATION_REGISTRY = {}
 MODEL_REGISTRY = {}
 MODEL_ARCHITECTURE_REGISTRY = {}
 ARCHITECTURE_TO_MODEL_REIGSTRY = {}
-
 
 def register_model_configuration(model_config_name: str):
     
@@ -24,7 +22,6 @@ def register_model_configuration(model_config_name: str):
         return cls
 
     return register_model_configurtion_cls
-
 
 def register_model(model_name: str):
     
@@ -88,7 +85,7 @@ def import_models(model_dir: str):
             and file.endswith(".py")
         ):
             model_name = file[:file.find(".py")]
-            importlib.import_module("MatLM.models." + model_name)
+            importlib.import_module("CoLM.models." + model_name)
 
 
 import_models(os.path.dirname(__file__))

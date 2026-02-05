@@ -1,5 +1,4 @@
 import os
-
 from dataclasses import dataclass, field
 from typing import Optional, List, Literal
 
@@ -40,7 +39,7 @@ class PreprocessArg:
         metadata={"help": "The tokenizer to tokenize dataset."},
     )
     auth: str = field(
-        default="",
+        default="<auth_token>",
         metadata={"help": "The authenticated token."}
     )
 
@@ -48,7 +47,7 @@ class PreprocessArg:
 @dataclass
 class TrainArg:
     model_name_or_path: str = field(
-        default='meta-llama/Llama-2-7b-hf',
+        default="meta-llama/Llama-2-7b-hf",
         metadata={
             "help": (
                 "The model checkpoint for weights initialization. Don't set if you want to train a model from scratch."
@@ -60,28 +59,28 @@ class TrainArg:
         metadata={"help": "The tokenizer to tokenize dataset"},
     )
     auth: str = field(
-        default="",
+        default="<auth_token>",
         metadata={"help": "The authenticated token."},
     )
     data_dir: str = field(
-        default="/blob/kaitaosong/LLMProxy/data-bin",
-        metadata={"help": "The directory that include binarized datasets."},
+        default="/path/to/dataset",
+        metadata={"help": "The directory that includes binarized datasets."},
     )
     train_split: List[str] = field(
-        default_factory=lambda: [f'train{i}' for i in range(1, 11)],
+        default_factory=lambda: ["valid"],
         metadata={"help": "The prefix for training dataset."}
     )
     valid_split: List[str] = field(
-        default_factory=lambda: ['valid'],
-        metadata={"help": "The prefix for validation dataset"}
+        default_factory=lambda: ["valid"],
+        metadata={"help": "The prefix for validation dataset."}
     )
     save_dir: str = field(
         default="checkpoints",
         metadata={"help": "The save path for saving checkpoints."}
     )
     save_every_N_steps: int = field(
-        default=2000,
-        metadata={"help": "Save checkpoint evey N steps."}
+        default=50,
+        metadata={"help": "Save checkpoint every N steps."}
     )
     seq_len: int = field(
         default=2048,
@@ -121,53 +120,52 @@ class TrainArg:
     )
     criterion: str = field(
         default="cross_entropy",
-        metadata={"help": f"The criterion for calculate loss."}
+        metadata={"help": "The criterion for calculating loss."}
     )
     lr_scheduler: Literal["linear", "cosine", "polynomial"] = field(
         default="cosine",
-        metadata={"help": "The schduler type to use."}
+        metadata={"help": "The scheduler type to use."}
     )
     learning_rate: float = field(
         default=2e-4,
         metadata={"help": "The learning rate for adam."}
     )
+    max_grad_norm: float = field(
+        default=1.0,
+        metadata={"help": "The maximum gradient norm for clipping."}
+    )
     num_warmup_steps: int = field(
         default=2000,
         metadata={"help": "The warmup steps for adam."}
     )
-    criterion: str = field(
-        default="cross_entropy",
-        metadata={"help": f"The criterion for calculate loss."}
-    )
     distributed_backend: Optional[str] = field(
         default="nccl",
         metadata={
-            "help": "distributed backend",
+            "help": "Distributed backend.",
             "choices": ["nccl"],
         },
     )
     distributed_rank: int = field(
         default=os.getenv("RANK", 0),
-        metadata={"help": "The rank of the GPU process on all server."},
+        metadata={"help": "The rank of the GPU process on all servers."},
     )
     local_rank: int = field(
         default=os.getenv("LOCAL_RANK", 0),
-        metadata={"help": "The rank of the GPU process on local machine,"
-                          "same as distributed rank on one server."},
+        metadata={"help": "The rank of the GPU process on the local machine."},
     )
     distributed_world_size: int = field(
         default=os.getenv("WORLD_SIZE", 0),
-        metadata={"help": "The world size of all gpu processes."}
+        metadata={"help": "The world size of all GPU processes."}
     )
     distributed_type: Literal["Pytorch", "Accelerator"] = field(
         default="Accelerator",
-        metadata={"help": "choose distributed platform."},
+        metadata={"help": "Choose the distributed platform."},
     )
     use_deepspeed: bool = field(
         default=False,
         metadata={"help": "Use deepspeed for acceleration."}
     )
     deepspeed_config: str = field(
-        default="/blob/kaitaosong/MatLM/ds_configs/bf16/zero_stage2_config.json",
-        metadata={"help": "The path of deepspeed configuration."}
+        default="/path/to/deepspeed/config",
+        metadata={"help": "The path of the deepspeed configuration."}
     )

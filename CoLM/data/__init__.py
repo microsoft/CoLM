@@ -10,7 +10,7 @@ from .dataset import LMCorpusMemmapDataset, LMMemmapDataset
 
 import torch
 from torch.utils.data import DataLoader, DistributedSampler, RandomSampler
-from MatLM.option import TrainArg
+from CoLM.option import TrainArg
 
 
 def build_dataloader(

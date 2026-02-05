@@ -27,8 +27,8 @@ def accuracy_prediction(
     return correct.sum()
 
 
-@register_criterion("matryoshka_cross_entropy")
-class MatryoshkaCrossEntropyCriterion(_Loss):
+@register_criterion("colm_cross_entropy")
+class CoLMCrossEntropyCriterion(_Loss):
 
     def __init__(self):
         super().__init__()

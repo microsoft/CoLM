@@ -59,17 +59,6 @@ def get_tokenizer(tokenizer: str, token: str) -> PreTrainedTokenizerBase:
     return AutoTokenizer.from_pretrained(tokenizer, legacy=False, token=token)
 
 
-def device(precision: str):
-    if precision == "fp32":
-        return torch.float32
-    elif precision == "fp16":
-        return torch.float16
-    elif precision == "bf16":
-        return torch.bfloat16
-    else:
-        raise ValueError(f"Do not support {precision} tensor.")
-
-
 def get_trainable_parameters(model: torch.nn.Module):
     params = list(
         filter(

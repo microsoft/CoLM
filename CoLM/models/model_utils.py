@@ -8,12 +8,6 @@ if is_flash_attn_2_available():
     from flash_attn import flash_attn_func
 
 
-def create_causal_mask(seq_len, device: torch.device) -> torch.Tensor:
-    mask = torch.full((seq_len, seq_len), float("-inf"), device=device)
-    mask = torch.triu(mask, diagonal=1)
-    return mask
-
-
 def repeat_kv(x: torch.Tensor, n_rep: int) -> torch.Tensor:
     """torch.repeat_interleave(x, dim=2, repeats=n_rep)"""
     if n_rep == 1:

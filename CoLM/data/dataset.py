@@ -6,9 +6,9 @@ import numpy as np
 
 from functools import lru_cache
 from typing import List
-from transformers import PreTrainedTokenizerBase
+from multiprocessing import Pool
 
-from MatLM.option import TrainArg
+from CoLM.option import TrainArg
 
 
 class LMMemmapDataset(torch.utils.data.Dataset):
@@ -46,7 +46,17 @@ class LMMemmapDataset(torch.utils.data.Dataset):
         self._bin_buffer_mmap = np.memmap(
             self.bin_path, mode='r', order='C'
         )
-        self._bin_buffer = memoryview(self._bin_buffer_mmap)
+        # self._bin_buffer = memoryview(self._bin_buffer_mmap)
+    
+    @classmethod
+    def build_dataset(
+        cls,
+        path: str,
+        vocab_size: int,
+        split: str = 'train',
+        block_size: int = 1024,
+    ):
+        return cls(path, vocab_size, split, block_size)
 
     def __len__(self):
         return self.token_num // self.block_size
@@ -59,9 +69,13 @@ class LMMemmapDataset(torch.utils.data.Dataset):
     def __getitem__(self, i) -> torch.Tensor:
         # Need to check if vocab size > 65536
         ptr = i * self.block_size * 2
+        _bin_buffer = self._bin_buffer_mmap[ptr:ptr + self.block_size * 2]
         np_array = np.frombuffer(
-            self._bin_buffer, dtype=self.dtype, count=self.block_size, offset=ptr
+            _bin_buffer, dtype=np.uint16
         ).astype(np.int64)
+        #np_array = np.frombuffer(
+        #    self._bin_buffer, dtype=self.dtype, count=self.block_size, offset=ptr
+        #).astype(np.int64)
         assert max(np_array) < self.vocab_size
 
         return torch.from_numpy(np_array[np.newaxis, :])
@@ -90,8 +104,10 @@ class LMCorpusMemmapDataset(torch.utils.data.Dataset):
         splits: List[str],
         block_size: int = 1024,
     ):
+        print(splits)
+        print(path)
         self.datasets = [
-            LMMemmapDataset(
+            LMMemmapDataset.build_dataset(
                 path=path,
                 vocab_size=vocab_size,
                 split=split,

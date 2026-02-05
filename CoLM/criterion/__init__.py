@@ -36,7 +36,7 @@ def import_criterions(criterion_dir: str):
             and file.endswith(".py")
         ):
             criterion_name = file[:file.find(".py")]
-            importlib.import_module("MatLM.criterion." + criterion_name)
+            importlib.import_module("CoLM.criterion." + criterion_name)
 
 
 import_criterions(os.path.dirname(__file__))

@@ -3,7 +3,7 @@ import logging
 import torch.distributed as dist
 from accelerate import Accelerator, DeepSpeedPlugin
 from accelerate.state import AcceleratorState
-from MatLM.option import TrainArg
+from CoLM.option import TrainArg
 
 logger = logging.getLogger("Distributed Training Setting ...")
 

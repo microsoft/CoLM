@@ -8,12 +8,12 @@ from typing import Dict
 from transformers import PreTrainedTokenizerBase
 from torch.utils.tensorboard import SummaryWriter
 
-from MatLM import utils
-from MatLM.data import LMCorpusMemmapDataset, build_dataloader
-from MatLM.distributed_utils import build_distributed_configuration
-from MatLM.option import TrainArg
-from MatLM.criterion import build_criterion
-from MatLM.optim import build_optimizer, build_scheduler
+from CoLM import utils
+from CoLM.data import LMCorpusMemmapDataset, build_dataloader
+from CoLM.distributed_utils import build_distributed_configuration
+from CoLM.option import TrainArg
+from CoLM.criterion import build_criterion
+from CoLM.optim import build_optimizer, build_scheduler
 
 
 logging.basicConfig(
@@ -40,9 +40,6 @@ class Trainer:
         self.dist = build_distributed_configuration(args)
 
         self.datasets = self.make_lm_datasets()
-        import IPython
-        IPython.embed()
-        exit()
         self.criterion = self.make_criterion()
         self.train_loader, self.valid_loader = self.make_dataloader()
         self.optimizer, self.lr_schduler = self.make_optimizer_and_scheduler()
@@ -55,13 +52,15 @@ class Trainer:
     def print_status(self):
         logger.info(self.model)
         logger.info(f"The trainable parameters of model is {utils.count_trainable_parameters(self.model)}")
-        logger.info(f"The configuration of model is {self.model.args.dict}")
+        logger.info(f"The configuration of model is {self.model.config}")
     
     def prepare(self):
         self.model, self.optimizer, self.lr_schduler, self.train_loader, self.valid_loader = \
             self.dist.prepare(
                 self.model, self.optimizer, self.lr_schduler, self.train_loader, self.valid_loader
             )
+        from transformers.debug_utils import DebugUnderflowOverflow
+        debug_overflow = DebugUnderflowOverflow(self.model)
 
     def make_criterion(self):
         return build_criterion(name=self.args.criterion)
@@ -81,6 +80,8 @@ class Trainer:
 
     def make_lm_datasets(self):
         """Build LM dataset for pre-training."""
+        logger.info("Loading datasets...")
+
         datasets = {
             'train': LMCorpusMemmapDataset.build_dataset(
                 self.args.train_split,
@@ -93,6 +94,8 @@ class Trainer:
                 self.vocab_size
             ),
         }
+        
+        logger.info("Dataset loaded.")
         return datasets
 
     def make_dataloader(self):
@@ -132,7 +135,14 @@ class Trainer:
             os.makedirs(self.args.save_dir)
 
         checkpoint_dir = os.path.join(self.args.save_dir, prefix)
-        self.model.save_pretrained(checkpoint_dir)
+        if not os.path.exists(checkpoint_dir):
+            os.makedirs(checkpoint_dir)
+        
+        checkpoint_path = os.path.join(checkpoint_dir, "colm.pth")
+        
+        torch.save({
+            'model_state_dict': self.model.state_dict(),
+        }, checkpoint_path)
 
     def set_epoch(self, epoch: int = 0):
         if hasattr(self.train_loader.sampler, "set_epoch"):
@@ -166,15 +176,22 @@ class Trainer:
                     pbar.set_postfix(self.criterion.logging_outputs(outputs))
                     pbar.update(1)
 
-                if num_steps > self.args.max_update:
-                    break
+                if num_steps % self.args.save_every_N_steps == 0:
+                    self.validate()
+                    if self.is_master:
+                        self.save_checkpoint(prefix=f"step_{num_steps}")
 
-            self.validate()
+                if num_steps >= self.args.max_update:
+                    break
+            
+            if num_steps >= self.args.max_update:
+                break
 
         self.validate()
         if self.is_master:
             self.writer.flush()
             self.writer.close()
+            self.save_checkpoint(prefix="final")
 
     def train_step(self, batch: Dict[str, torch.Tensor]):
         with self.dist.accelerator.autocast():
@@ -182,6 +199,9 @@ class Trainer:
                 outputs = self.criterion(self.model, batch)
 
                 self.dist.accelerator.backward(outputs["loss"])
+                if self.dist.accelerator.sync_gradients and self.args.max_grad_norm > 0.0:
+                    self.dist.accelerator.clip_grad_norm_(self.model.parameters(), self.args.max_grad_norm)
+                # add clip grad
                 self.optimizer.step()
                 self.lr_schduler.step()
                 self.optimizer.zero_grad()

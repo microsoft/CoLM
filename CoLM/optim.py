@@ -5,7 +5,7 @@ from torch.optim import AdamW, Optimizer
 from transformers import get_scheduler
 from typing import Iterable
 
-from MatLM.option import TrainArg
+from CoLM.option import TrainArg
 
 
 def build_optimizer(
@@ -26,7 +26,7 @@ def build_scheduler(
     if is_deepspeed:
         return DummyScheduler(
             optimizer, 
-            total_num_steps=args.max_update, 
+            total_num_steps=args.max_update * args.distributed_world_size,
             warmup_num_steps=args.num_warmup_steps,
         )
     return get_scheduler(

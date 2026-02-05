@@ -1,7 +1,6 @@
 from transformers import HfArgumentParser
-from MatLM.configs import PreprocessArg, TrainArg
-from MatLM.criterion import get_criterion_list
-
+from CoLM.configs import PreprocessArg, TrainArg
+from CoLM.criterion import get_criterion_list
 
 def parse_training_args() -> TrainArg:
     """Create arguments for training."""
